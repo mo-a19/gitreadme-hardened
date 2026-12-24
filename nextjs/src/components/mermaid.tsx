@@ -58,6 +58,7 @@ const getCssVar = (variable: string): string => {
 
 const getMermaidConfig = (theme: string | undefined) => ({
   startOnLoad: false,
+  securityLevel: "strict",
   theme: "base",
   themeVariables: {
     primaryColor: "#7c3aed", // violet-600
@@ -85,7 +86,6 @@ const getMermaidConfig = (theme: string | undefined) => ({
     rankSpacing: 50,
     nodeBorderRadius: "8px",
     clusterBorderRadius: "8px",
-    securityLevel: "loose",
   },
 });
 

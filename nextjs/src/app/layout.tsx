@@ -10,32 +10,34 @@ import { PostHogProvider } from "~/app/providers";
 import { SessionProvider } from "next-auth/react";
 import Footer from "~/components/footer";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "gitreadme.dev — AI README Generator",
+  title: "README Writer",
   description:
     "Instantly generate high-quality README files using AI that understands your codebase",
   icons: [{ rel: "icon", url: "/favicon.ico" }],
-  metadataBase: new URL("https://gitreadme.dev"),
+  metadataBase: new URL(siteUrl),
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://gitreadme.dev",
-    title: "gitreadme.dev",
+    url: siteUrl,
+    title: "README Writer",
     description:
       "Instantly generate high-quality README files using AI that understands your codebase",
-    siteName: "gitreadme.dev",
+    siteName: "README Writer",
     images: [
       {
         url: "/opengraph-image.png",
         width: 1200,
         height: 630,
-        alt: "gitreadme.dev - AI README Generator",
+        alt: "README Writer",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "gitreadme.dev",
+    title: "README Writer",
     description:
       "Instantly generate high-quality README files using AI that understands your codebase",
     images: ["/opengraph-image.png"],
@@ -61,13 +63,9 @@ export const metadata: Metadata = {
     "code explanation",
     "software documentation",
   ],
-  authors: [
-    { name: "Owen Gretzinger", url: "https://github.com/owengretzinger" },
-  ],
-  creator: "Owen Gretzinger",
-  publisher: "gitreadme.dev",
+  publisher: "README Writer",
   category: "Developer Tools",
-  applicationName: "gitreadme.dev — AI README Generator",
+  applicationName: "README Writer",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -92,7 +90,7 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "SoftwareApplication",
-              name: "gitreadme.dev",
+              name: "README Writer",
               applicationCategory: "DeveloperApplication",
               operatingSystem: "Web",
               offers: {
@@ -102,16 +100,6 @@ export default function RootLayout({
               },
               description:
                 "Instantly generate high-quality README files using AI that understands your codebase",
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: "5",
-                ratingCount: "10",
-              },
-              author: {
-                "@type": "Person",
-                name: "Owen Gretzinger",
-                url: "https://github.com/owengretzinger",
-              },
               keywords:
                 "README generator, AI documentation, GitHub README, code documentation, repository documentation",
             }),

@@ -4,6 +4,7 @@ import { ErrorType, type ApiErrorResponse } from "~/types/errors";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { trackGenerationError } from "~/lib/posthog";
+import { parseGithubRepo } from "~/utils/github-url";
 
 export enum GenerationState {
   NOT_STARTED = "NOT_STARTED",
@@ -174,6 +175,7 @@ const useStreamHandlers = (state: ReturnType<typeof useGenerationState>) => {
   const handleStreamChunk = async (
     rawChunk: string,
     hasStartedStreaming: boolean,
+    repoPath: string,
   ): Promise<{ hasStartedStreaming: boolean; hasError: boolean }> => {
     const chunk =
       rawChunk === "DONE_PACKING"
@@ -209,11 +211,8 @@ const useStreamHandlers = (state: ReturnType<typeof useGenerationState>) => {
 
       case "SHORT_ID":
         state.setShortId(chunk.id);
-        const currentURL = window.location.pathname
-          .split("/")
-          .slice(0, 3)
-          .join("/");
-        window.history.pushState({}, "", currentURL + `/${chunk.id}`);
+        // Not from the address bar: the navigation may not have finished yet.
+        window.history.pushState({}, "", `/${repoPath}/${chunk.id}`);
         break;
 
       case "UNKNOWN":
@@ -241,14 +240,23 @@ export const useReadmeStream = () => {
       state.setErrorModalOpen(false);
       state.setJustGenerated(true);
     },
-    async onSuccess(stream) {
+    async onSuccess(stream, { repoUrl }) {
+      const repoPath = parseGithubRepo(repoUrl) ?? "";
+      let address = "";
       try {
         state.setState(GenerationState.PACKING_REPOSITORY);
         let hasStartedStreaming = false;
         let hasError = false;
 
         for await (const rawChunk of stream) {
-          const result = await handleStreamChunk(rawChunk, hasStartedStreaming);
+          const result = await handleStreamChunk(
+            rawChunk,
+            hasStartedStreaming,
+            repoPath,
+          );
+          if (rawChunk.startsWith("SHORT_ID:")) {
+            address = `/${repoPath}/${rawChunk.slice(9)}`;
+          }
           hasStartedStreaming = result.hasStartedStreaming;
           if (result.hasError) {
             hasError = true;
@@ -256,6 +264,10 @@ export const useReadmeStream = () => {
         }
 
         if (!hasError) {
+          // A slow navigation can still have replaced the address with a shorter one.
+          if (address && window.location.pathname !== address) {
+            window.history.replaceState({}, "", address);
+          }
           state.setState(GenerationState.COMPLETED);
           toast({
             description: "README generated successfully!",

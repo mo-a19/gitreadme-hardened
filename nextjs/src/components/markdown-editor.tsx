@@ -5,6 +5,7 @@ import { Check, CircleAlert, Cloud, Copy, Loader2 } from "lucide-react";
 import { cn } from "~/lib/utils";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
 import { ActionButton } from "./action-button";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -143,7 +144,7 @@ export function MarkdownEditor({
         >
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
-            rehypePlugins={[rehypeRaw, rehypeSlug]}
+            rehypePlugins={[rehypeRaw, rehypeSanitize, rehypeSlug]}
             components={{
               // @ts-expect-error - This is a valid assignment
               code({ className, children, inline, ...rest }) {

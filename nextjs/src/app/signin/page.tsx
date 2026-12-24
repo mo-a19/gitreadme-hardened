@@ -25,11 +25,11 @@ function SignInContent() {
           <div className="flex items-center justify-center gap-2">
             <Image
               src="/logo.webp"
-              alt="gitreadme.dev Logo"
+              alt="README Writer Logo"
               width={24}
               height={24}
             />
-            gitreadme.dev
+            README Writer
           </div>
         </CardTitle>
         <CardDescription className="text-center">

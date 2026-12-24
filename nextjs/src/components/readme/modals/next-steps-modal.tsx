@@ -4,7 +4,6 @@ import {
   Video,
   ImageIcon,
   LayoutPanelTop,
-  Youtube,
   Github,
   Star,
 } from "lucide-react";
@@ -16,7 +15,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import Link from "next/link";
-import { tutorialLink, githubLink } from "~/lib/links";
+import { githubLink } from "~/lib/links";
 
 export function NextStepsModal({
   open,
@@ -105,23 +104,6 @@ export function NextStepsModal({
                   Buildspace Lecture #6 — The Perfect Demo
                 </Link>
                 .
-              </p>
-            </div>
-
-            <div>
-              <h3 className="flex items-center gap-2 font-medium">
-                <Youtube className="h-4 w-4 text-primary" />
-                Watch the gitreadme.dev tutorial
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Learn tips for generating better READMEs by{" "}
-                <Link
-                  href={tutorialLink}
-                  className="text-primary hover:underline"
-                  target="_blank"
-                >
-                  watching the tutorial.
-                </Link>
               </p>
             </div>
 

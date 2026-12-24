@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "gitreadme.dev - AI README Generator",
-    short_name: "gitreadme",
+    name: "README Writer",
+    short_name: "README Writer",
     description:
       "Instantly generate high-quality README files using AI that understands your codebase",
     start_url: "/",
@@ -33,7 +33,7 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/screenshots/home.jpeg",
         type: "image/jpeg",
         sizes: "1280x720",
-        label: "Home Screen of gitreadme.dev",
+        label: "Home Screen of README Writer",
       },
     ],
     shortcuts: [
@@ -50,7 +50,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: "About",
         url: "/about",
-        description: "Learn more about gitreadme.dev",
+        description: "Learn more about README Writer",
       },
       {
         name: "Sign Up",

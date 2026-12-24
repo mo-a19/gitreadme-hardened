@@ -30,11 +30,11 @@ export async function Nav() {
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/logo.webp"
-              alt="gitreadme.dev Logo"
+              alt="README Writer Logo"
               width={24}
               height={24}
             />
-            <span className="font-bold">gitreadme.dev</span>
+            <span className="font-bold">README Writer</span>
           </Link>
           <div className="hidden items-center text-sm font-medium sm:flex">
             {links.map((link) => (

@@ -5,7 +5,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "~/components/ui/accordion";
-import { githubLink, tutorialLink } from "~/lib/links";
 
 export default function AboutPage() {
   return (
@@ -14,11 +13,11 @@ export default function AboutPage() {
         <div className="flex flex-col items-center gap-4">
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-4">
             <h1 className="text-pretty text-center text-3xl font-bold sm:text-4xl">
-              About gitreadme.dev
+              About README Writer
             </h1>
           </div>
           <p className="text-pretty text-center text-muted-foreground">
-            Learn how gitreadme.dev works and get answers to common questions
+            Learn how README Writer works and get answers to common questions
           </p>
         </div>
 
@@ -29,7 +28,7 @@ export default function AboutPage() {
                 How does it work?
               </AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
-                gitreadme.dev uses{" "}
+                README Writer uses{" "}
                 <Link
                   href="https://github.com/cyclotruc/gitingest"
                   className="text-primary hover:underline"
@@ -45,7 +44,7 @@ export default function AboutPage() {
 
             <AccordionItem value="item-2">
               <AccordionTrigger className="text-base sm:text-lg text-left font-medium">
-                Can I use gitreadme.dev with private repositories?
+                Can I use README Writer with private repositories?
               </AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
                 No. This limitation exists because{" "}
@@ -57,37 +56,7 @@ export default function AboutPage() {
                   gitingest
                 </Link>
                 , which is used to pack the repository into one file, does not
-                support private repos. I may explore solutions for private repo
-                support in the future.
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="item-3">
-              <AccordionTrigger className="text-base sm:text-lg text-left font-medium">
-                Is there a paid tier?
-              </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground">
-                No, but gitreadme.dev is free to use with generous limits. It
-                will stay free unless usage grows significantly. If needed, a
-                future paid tier might offer higher token limits (up to 1
-                million), increased usage, better AI models, and usage with
-                private repositories.
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="item-4">
-              <AccordionTrigger className="text-base sm:text-lg text-left font-medium">
-                What is the best way to support this project?
-              </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground">
-                <Link
-                  href={githubLink}
-                  className="text-primary hover:underline"
-                  target="_blank"
-                >
-                  Star the project
-                </Link>{" "}
-                on GitHub and share it with others!
+                support private repos.
               </AccordionContent>
             </AccordionItem>
 
@@ -96,14 +65,7 @@ export default function AboutPage() {
                 Any tips for power users?
               </AccordionTrigger>
               <AccordionContent className="text-muted-foreground">
-                <Link
-                  href={tutorialLink}
-                  className="text-primary hover:underline"
-                  target="_blank"
-                >
-                  Watch the tutorial
-                </Link>{" "}
-                for a complete overview. Key features include custom README
+                Key features include custom README
                 templates, file exclusion patterns, custom instructions, and
                 version management.
               </AccordionContent>

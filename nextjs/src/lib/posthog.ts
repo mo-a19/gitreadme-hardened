@@ -21,7 +21,7 @@ export function identifyUser(
 
 export function resetUser() {
   currentUserId = null;
-  posthog.reset();
+  if (posthog.__loaded) posthog.reset();
 }
 
 export function phCapture(
@@ -29,6 +29,7 @@ export function phCapture(
   properties?: Properties | null,
   options?: CaptureOptions,
 ): CaptureResult | undefined {
+  if (!posthog.__loaded) return undefined;
   // Automatically include the user_id in all events if available
   return posthog.capture(
     event_name,
