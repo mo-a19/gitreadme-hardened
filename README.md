@@ -1,130 +1,78 @@
-<div align="center">
-  <img src="https://gitreadme.dev/favicon.ico" alt="gitreadme.dev Logo" width="80" height="80">
+# README Generator (hardened)
 
-<h3 align="center"><a href="https://gitreadme.dev">gitreadme.dev</a></h3>
-  <p align="center">
-    Instantly generate high-quality README files using AI that understands your codebase
-  </p>
-</div>
+Paste the address of a public GitHub repository and an AI writes its README.
+You can choose a template, leave files out, edit the result and share a link.
 
-https://github.com/user-attachments/assets/bb7f6a81-e8a3-4b2f-993e-7df225dfb90f
+**Stack:** Next.js 15, React 18, TypeScript, tRPC, Drizzle, PostgreSQL,
+NextAuth, Vertex AI, and a small Python service that reads repositories.
 
-<!-- TABLE OF CONTENTS -->
-<details>
-  <summary>Table of Contents</summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <!-- <li><a href="#demo">Demo</a></li> -->
-        <li><a href="#key-features">Key Features</a></li>
-      </ul>
-    </li>
-    <li><a href="#architecture">Architecture</a></li>
-    <li><a href="#getting-started">Getting Started</a></li>
-    <li><a href="#support-feedback">Support & Feedback</a></li>
-  </ol>
-</details>
+## What was fixed
 
-## About The Project
+| Problem | Now |
+| --- | --- |
+| Anyone with a link could overwrite any README, without signing in | Only its owner can change it |
+| A shared README could run its own scripts in the visitor's browser | The HTML is cleaned before it is shown |
+| Database setup stopped with an error on a new, empty database | It works from empty, and a test does it every time |
+| Only one README per repository could be saved; the next one was lost | Several people can save one for the same repository |
+| The daily limit could be avoided with an invented address or by sending requests together | It is counted before the work starts, in one step |
+| A failed attempt used up a turn or made the count negative | The turn is given back, never below zero |
+| Short AI answers disappeared, and code marks could be left at the end | The complete text is kept, however it arrives |
+| The dashboard showed the use of some other day | It shows today |
+| Errors sent server details to the browser | Details stay in the server log |
+| The page told search engines about a 5-star rating from 10 people that did not exist | Removed |
+| Nothing ran without a Google Cloud account, a packing service and an analytics key | Demo mode needs only a database |
+| A second README in one visit could end in an error page | The address is built from the repository name |
+| No tests and no automatic checks | 26 tests, and checks on every push |
 
-Using gitreadme.dev is as simple as inputting a repository URL and hitting generate. You can also replace "github.com" with "gitreadme.dev" inside any GitHub repo to immediately start generating a README for that repo.
+## Run it
 
-Optionally, you can select & edit a template, provide additional instructions, and exclude specific files/folders from the analysis process.
+You need Node 20 or newer and pnpm.
 
-Every generated README is assigned a unique URL so that it can be viewed and edited later, or even shared with others.
+```sh
+cd nextjs
+pnpm install
+cp .env.example .env.local
+```
 
-gitreadme.dev was originally built as part of [HackMate](https://github.com/owengretzinger/hackmate) for the GDG Mac-a-Thon 2025 (1st overall).
+In `.env.local` set `AUTH_SECRET` (any long random text) and
+`DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres`. Then:
 
-### Key Features
+```sh
+pnpm db:local   # a local database; leave it running
+pnpm dev        # in a second terminal, http://localhost:3000
+```
 
-- **Customizable Templates:** Select from and customize a variety of templates to customize the look and feel of your README.
-- **File Exclusion:** Exclude specific files/folders from the analysis process to reduce token count.
-- **Additional Instructions:** Provide additional instructions to the AI to further customize the generated README files.
-- **Save & Share:** README files are stored in a database with a unique URL and can be viewed and shared with others.
-- **User Authentication:** Secure user authentication using NextAuth.js and Google Provider.
-- **Dashboard:** View and manage generated README files.
+This is demo mode: it always gives an example README and has no sign-in.
 
-## Architecture
+For real READMEs set `USE_MOCK_RESPONSES="false"`, fill in the other values, and
+start the Python service (Python 3.10 or newer):
 
-- **Frontend:**
-  - Next.js (T3 Stack)
-  - TypeScript
-  - Shadcn UI
-  - Tailwind CSS
-  - Next-themes for dark/light mode support
-- **Backend (Next.js)**
-  - tRPC (type-safe communication between frontend and backend)
-  - Postgres Database (hosted on Neon)
-  - Drizzle ORM with drizzle-kit for migrations
-  - Vercel for deployment
-- **Repo Packing Service:**
-  - Python
-  - gitingest
-  - Google Cloud Run
+```sh
+cd repo-packer
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # set REPO_PACKER_TOKEN
+gunicorn --bind :8080 --timeout 120 pack:app
+```
 
-## Getting Started
+With your own database, run `pnpm db:migrate` instead of `pnpm db:local`.
 
-### Repo Packing Service
+## Checks
 
-1. Create venv (Python 3.10+) and install dependencies
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
 
-   ```sh
-   cd repo-packer
-   ```
+The tests use a real PostgreSQL in memory. They cover who may edit, the daily
+limit, the text from the AI, and which addresses are accepted.
 
-   ```sh
-   python -m venv venv
-   ```
+## Limits
 
-   ```sh
-   source venv/bin/activate
-   ```
+- Google sign-in, Vertex AI and the Python service were not run, because they
+  need accounts and keys. The tests use a stand-in for the AI.
+- The limit for visitors uses the address your host adds to `x-forwarded-for`.
+  Behind more than one proxy, check that this is the visitor's address.
+- READMEs are public to anyone who has the link.
 
-   ```sh
-   pip install -r requirements.txt
-   ```
+## License
 
-2. Create `.env` file based on `.env.example` and add a `REPO_PACKER_TOKEN` variable (used to authenticate between nextjs app and repo packing service).
-
-3. Run the service
-   ```sh
-   python pack.py
-   ```
-
-### Next.js App
-
-1. Install dependencies for Next.js app
-
-   ```sh
-   cd nextjs
-   ```
-
-   ```sh
-   pnpm install
-   ```
-
-2. Set up database
-
-   - Create a new database on Neon (or local)
-
-3. Set up Google Cloud Project
-
-   - Enable Vertex AI API
-   - Create service account and download key as `key.json` (some fields used in the next step)
-   - Set up Google Auth
-
-4. Create `.env` file based on `.env.example` and fill in the required environment variables.
-
-5. Run the development server
-   ```sh
-   pnpm dev
-   ```
-
-## Support & Feedback
-
-Reach out via email (owengretzinger@gmail.com) or LinkedIn (https://www.linkedin.com/in/owengretzinger/) with any questions or feedback.
-
-If this tool was helpful to you, please give it a star!
-
-[![Star History Chart](https://api.star-history.com/svg?repos=owengretzinger/gitreadme&type=Date)](https://star-history.com/#owengretzinger/gitreadme&Date)
+MIT, see [LICENSE](LICENSE). Based on
+[gitreadme](https://github.com/owengretzinger/gitreadme).
