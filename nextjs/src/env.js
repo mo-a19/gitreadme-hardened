@@ -1,6 +1,10 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+// Demo mode needs only a database: no Google account and no packing service.
+const demo = process.env.USE_MOCK_RESPONSES === "true";
+const live = demo ? z.string().optional() : z.string().min(1);
+
 export const env = createEnv({
   /**
    * Specify your server-side environment variables schema here. This way you can ensure the app
@@ -11,19 +15,20 @@ export const env = createEnv({
       process.env.NODE_ENV === "production"
         ? z.string()
         : z.string().optional(),
-    AUTH_GOOGLE_ID: z.string(),
-    AUTH_GOOGLE_SECRET: z.string(),
+    AUTH_GOOGLE_ID: live,
+    AUTH_GOOGLE_SECRET: live,
     DATABASE_URL: z.string(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    GOOGLE_CLOUD_PROJECT_ID: z.string(),
-    GOOGLE_CLOUD_LOCATION: z.string(),
-    GOOGLE_CLIENT_EMAIL: z.string(),
-    GOOGLE_PRIVATE_KEY: z.string(),
-    USE_MOCK_RESPONSES: z.enum(["true", "false"]).default("true"),
-    REPO_PACKER_URL: z.string().url(),
-    REPO_PACKER_TOKEN: z.string().min(1),
+    GOOGLE_CLOUD_PROJECT_ID: live,
+    GOOGLE_CLOUD_LOCATION: live,
+    GOOGLE_CLIENT_EMAIL: live,
+    GOOGLE_PRIVATE_KEY: live,
+    GOOGLE_MODEL: z.string().default("gemini-2.0-flash-001"),
+    USE_MOCK_RESPONSES: z.enum(["true", "false"]).default("false"),
+    REPO_PACKER_URL: demo ? z.string().optional() : z.string().url(),
+    REPO_PACKER_TOKEN: live,
   },
 
   /**
@@ -32,8 +37,8 @@ export const env = createEnv({
    * `NEXT_PUBLIC_`.
    */
   client: {
-    NEXT_PUBLIC_POSTHOG_KEY: z.string().min(1),
-    NEXT_PUBLIC_POSTHOG_HOST: z.string().url(),
+    NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
+    NEXT_PUBLIC_POSTHOG_HOST: z.string().url().optional(),
     // NEXT_PUBLIC_CLIENTVAR: z.string(),
   },
 
@@ -51,6 +56,7 @@ export const env = createEnv({
     GOOGLE_CLOUD_LOCATION: process.env.GOOGLE_CLOUD_LOCATION,
     GOOGLE_CLIENT_EMAIL: process.env.GOOGLE_CLIENT_EMAIL,
     GOOGLE_PRIVATE_KEY: process.env.GOOGLE_PRIVATE_KEY,
+    GOOGLE_MODEL: process.env.GOOGLE_MODEL,
     USE_MOCK_RESPONSES: process.env.USE_MOCK_RESPONSES,
     REPO_PACKER_URL: process.env.REPO_PACKER_URL,
     REPO_PACKER_TOKEN: process.env.REPO_PACKER_TOKEN,

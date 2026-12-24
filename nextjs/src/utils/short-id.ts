@@ -2,20 +2,16 @@ import { type DB } from "~/server/db";
 import { generatedReadmes } from "~/server/db/schema";
 import { and, eq } from "drizzle-orm";
 
-/**
- * Generates a short random ID with specified length
- * @param length Length of the ID to generate (default: 4)
- * @returns Random alphanumeric string of specified length
- */
-export function generateShortId(length = 4): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  
-  for (let i = 0; i < length; i++) {
-    const randomIndex = Math.floor(Math.random() * chars.length);
-    result += chars.charAt(randomIndex);
+/** Six characters from a secure source: the ID is the only key to a shared page. */
+export function generateShortId(length = 6): string {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  let result = "";
+  while (result.length < length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(length * 2))) {
+      // 252 is the largest multiple of 36 below 256, so every character is as likely.
+      if (byte < 252 && result.length < length) result += chars[byte % 36];
+    }
   }
-  
   return result;
 }
 
@@ -51,6 +47,5 @@ export async function generateUniqueShortId(
     attempts++;
   }
   
-  // If we've tried too many times, make a longer ID to reduce collision chance
-  return generateShortId(6);
+  throw new Error("No free short ID was found");
 } 

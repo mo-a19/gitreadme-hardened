@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS "generation_limit" (
 	"date" timestamp with time zone DEFAULT CURRENT_DATE NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "generated_readme" DROP CONSTRAINT "generated_readme_repo_path_name_pk";--> statement-breakpoint
+ALTER TABLE "generated_readme" DROP CONSTRAINT IF EXISTS "generated_readme_repo_path_name_pk";--> statement-breakpoint
 ALTER TABLE "generated_readme" ADD COLUMN "version" integer NOT NULL;--> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "generation_limit" ADD CONSTRAINT "generation_limit_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;

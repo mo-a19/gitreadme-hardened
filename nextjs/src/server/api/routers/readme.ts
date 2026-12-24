@@ -1,75 +1,65 @@
 import { z } from "zod";
-import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
+import { createTRPCRouter, protectedProcedure, publicProcedure } from "~/server/api/trpc";
 import { generateReadmeWithAIStream } from "~/utils/vertex-ai";
 import { packRepository } from "~/utils/api-client";
 import { generatedReadmes } from "~/server/db/schema";
 import { eq, and } from "drizzle-orm";
-import { incrementRateLimit, refundRateLimit } from "../rate-limit";
+import {
+  getClientIp,
+  getRateLimit,
+  refundGeneration,
+  takeGeneration,
+} from "../rate-limit";
 import {
   createServerError,
   createTokenLimitError,
   isTokenLimitError,
 } from "~/types/errors";
-import { checkRateLimit } from "../rate-limit";
+import { parseGithubRepo } from "~/utils/github-url";
 import { generateUniqueShortId } from "~/utils/short-id";
 import { TRPCError } from "@trpc/server";
 
-// Define a schema for file data
-const FileDataSchema = z.object({
-  name: z.string(),
-  content: z.string(),
-  type: z.string(),
-});
-
 export const readmeRouter = createTRPCRouter({
   getRateLimit: publicProcedure.query(async ({ ctx }) => {
-    const ipAddress =
-      ctx.headers.get("x-forwarded-for")?.split(",")[0] ??
-      ctx.headers.get("x-real-ip") ??
-      null;
-    return checkRateLimit(ctx.db, ipAddress, ctx.session).then(
-      (result) => result.info,
-    );
+    return getRateLimit(ctx.db, getClientIp(ctx.headers), ctx.session);
   }),
 
   generateReadmeStream: publicProcedure
     .input(
       z.object({
-        repoUrl: z.string().url(),
-        templateContent: z.string(),
-        additionalContext: z.string(),
-        excludePatterns: z.array(z.string()).optional(),
+        repoUrl: z
+          .string()
+          .max(300)
+          .refine((url) => parseGithubRepo(url) !== null, {
+            message: "Please enter the address of a GitHub repository",
+          }),
+        templateContent: z.string().max(100_000),
+        additionalContext: z.string().max(200_000),
+        excludePatterns: z.array(z.string().max(300)).max(200).optional(),
       }),
     )
     .mutation(async function* ({ ctx, input }) {
       const { session, db } = ctx;
-      const ipAddress =
-        ctx.headers.get("x-forwarded-for")?.split(",")[0] ??
-        ctx.headers.get("x-real-ip") ??
-        null;
-
-      console.log(
-        "Starting streaming README generation for:",
-        input.repoUrl + "...",
-      );
+      const ipAddress = getClientIp(ctx.headers);
+      const repoPath = parseGithubRepo(input.repoUrl)!;
+      const repoUrl = `https://github.com/${repoPath}`;
       let generatedContent = "";
+      let counted = false;
 
       try {
-        void incrementRateLimit(ctx.db, ipAddress, ctx.session);
-
-        console.log("Packing repository...");
-
-        // Extract repository path
-        const repoPath = new URL(input.repoUrl).pathname
-          .replace(/^\//, "")
-          .toLowerCase();
+        const permission = await takeGeneration(db, ipAddress, session);
+        if (!permission.allowed) {
+          yield "ERROR:" + JSON.stringify(permission.error);
+          return;
+        }
+        counted = true;
 
         // Always generate a new unique shortId for each README generation
         const shortId = await generateUniqueShortId(db, repoPath);
 
         // Pack repository using Python server
         const repoPackerResult = await packRepository(
-          input.repoUrl,
+          repoUrl,
           undefined,
           undefined,
           input.excludePatterns,
@@ -77,7 +67,7 @@ export const readmeRouter = createTRPCRouter({
 
         if (!repoPackerResult.success) {
           // Refund rate limit for any packing errors
-          await refundRateLimit(db, ipAddress, session);
+          await refundGeneration(db, ipAddress, session);
 
           // Check if the error is a token limit exceeded error
           if (isTokenLimitError(repoPackerResult.error)) {
@@ -106,13 +96,15 @@ export const readmeRouter = createTRPCRouter({
           repoPackerResult.content,
           input.templateContent,
           input.additionalContext,
-          input.repoUrl,
+          repoUrl,
         );
 
         for await (const chunk of stream) {
           generatedContent += chunk;
           yield "AI:" + chunk;
         }
+
+        if (!generatedContent.trim()) throw new Error("The AI returned no text");
 
         // Only save the README to the database once generation is complete
         await db.insert(generatedReadmes).values({
@@ -125,17 +117,17 @@ export const readmeRouter = createTRPCRouter({
         yield "DONE";
         return;
       } catch (error) {
-        // Refund rate limit for any unhandled errors
-        await refundRateLimit(db, ipAddress, session);
-
-        if (error instanceof Error) {
-          yield "ERROR:" + JSON.stringify(createServerError(error.message));
-        } else {
-          yield "ERROR:" +
-            JSON.stringify(
-              createServerError("Failed to stream README content"),
-            );
+        // The details stay in the server log; they can hold private settings.
+        console.error("README generation failed:", error);
+        if (counted) {
+          await refundGeneration(db, ipAddress, session).catch((reason) =>
+            console.error("Refund failed:", reason),
+          );
         }
+        yield "ERROR:" +
+          JSON.stringify(
+            createServerError("The README could not be created. Try again."),
+          );
         return;
       }
     }),
@@ -165,15 +157,17 @@ export const readmeRouter = createTRPCRouter({
       }
 
       // Add isOwner field to indicate if the current user is the owner of the readme
+      const { userId, ...publicFields } = readme;
       return {
-        ...readme,
-        isOwner: ctx.session?.user.id === readme.userId,
+        ...publicFields,
+        isOwner: userId !== null && ctx.session?.user.id === userId,
       };
     }),
 
   getRecentReadmes: publicProcedure.query(async ({ ctx }) => {
+    if (!ctx.session) return [];
     const readmes = await ctx.db.query.generatedReadmes.findMany({
-      where: eq(generatedReadmes.userId, ctx.session?.user.id ?? ""),
+      where: eq(generatedReadmes.userId, ctx.session.user.id),
       orderBy: (generatedReadmes, { desc }) => [
         desc(generatedReadmes.updatedAt),
       ],
@@ -182,18 +176,18 @@ export const readmeRouter = createTRPCRouter({
     return readmes;
   }),
 
-  updateReadme: publicProcedure
+  updateReadme: protectedProcedure
     .input(
       z.object({
         repoPath: z.string(),
         shortId: z.string(),
-        content: z.string(),
+        content: z.string().max(500_000),
       }),
     )
     .mutation(async ({ input, ctx }) => {
       const normalizedRepoPath = input.repoPath.toLowerCase();
 
-      await ctx.db
+      const updated = await ctx.db
         .update(generatedReadmes)
         .set({
           content: input.content,
@@ -203,8 +197,17 @@ export const readmeRouter = createTRPCRouter({
           and(
             eq(generatedReadmes.repoPath, normalizedRepoPath),
             eq(generatedReadmes.shortId, input.shortId),
+            eq(generatedReadmes.userId, ctx.session.user.id),
           ),
-        );
+        )
+        .returning({ id: generatedReadmes.id });
+
+      if (updated.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "README not found, or it belongs to someone else",
+        });
+      }
 
       return { success: true };
     }),

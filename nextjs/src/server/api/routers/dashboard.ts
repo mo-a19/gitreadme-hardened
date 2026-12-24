@@ -1,5 +1,5 @@
 import { createTRPCRouter, protectedProcedure } from "../trpc";
-import { desc, eq, and } from "drizzle-orm";
+import { desc, eq, and, sql } from "drizzle-orm";
 import { generatedReadmes, generationLimits } from "~/server/db/schema";
 import { z } from "zod";
 
@@ -13,7 +13,10 @@ export const dashboardRouter = createTRPCRouter({
       }),
       // Get user's generation limits/usage
       ctx.db.query.generationLimits.findFirst({
-        where: eq(generationLimits.userId, ctx.session.user.id),
+        where: and(
+          eq(generationLimits.userId, ctx.session.user.id),
+          eq(generationLimits.date, sql`CURRENT_DATE`),
+        ),
       }),
     ]);
 

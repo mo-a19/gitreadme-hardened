@@ -71,9 +71,10 @@ export const createTokenLimitError = (
   files_analyzed: number,
   estimated_tokens: number,
   largest_files: Array<{ path: string; tokens: number }>,
+  max_tokens = 500_000,
 ): TokenLimitErrorResponse => ({
   type: ErrorType.TOKEN_LIMIT,
-  message: `The repository content is ~${estimated_tokens.toLocaleString()} tokens, which exceeds the limit of ${(100000).toLocaleString()} tokens. Please exclude some files and try again.`,
+  message: `The repository content is ~${estimated_tokens.toLocaleString()} tokens, which exceeds the limit of ${max_tokens.toLocaleString()} tokens. Please exclude some files and try again.`,
   files_analyzed,
   estimated_tokens,
   largest_files,

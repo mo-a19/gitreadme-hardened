@@ -1,37 +1,31 @@
-import { FinishReason, VertexAI } from "@google-cloud/vertexai";
+import { VertexAI } from "@google-cloud/vertexai";
 import { env } from "../env.js";
+import { removeWrapper } from "./clean-stream";
 import { EXAMPLE_README } from "./mock-ai-responses";
 
-// Flags for testing - set to true to use mock responses
-export const USE_MOCK = {
-  ai: env.USE_MOCK_RESPONSES === "true", // Use mock AI responses instead of calling Vertex AI
-  repoPacker: env.USE_MOCK_RESPONSES === "true", // Skip repoPacker and use mock repository content
-} as const;
-
-const authOptions = {
-  credentials: {
-    client_email: env.GOOGLE_CLIENT_EMAIL,
-    private_key: env.GOOGLE_PRIVATE_KEY,
-  },
-};
-
-// Initialize Vertex with your Cloud project and location
-const vertex_ai = new VertexAI({
-  project: env.GOOGLE_CLOUD_PROJECT_ID,
-  location: env.GOOGLE_CLOUD_LOCATION,
-  googleAuthOptions: authOptions,
-});
-
-// Select a model
-const model = vertex_ai.preview.getGenerativeModel({
-  model: "gemini-2.0-flash-001",
-  generationConfig: {
-    maxOutputTokens: 8192,
-    temperature: 0.4,
-    topP: 0.8,
-    topK: 40,
-  },
-});
+// Created on first use, so the demo mode needs no Google account.
+function getModel() {
+  const vertexAI = new VertexAI({
+    project: env.GOOGLE_CLOUD_PROJECT_ID!,
+    location: env.GOOGLE_CLOUD_LOCATION!,
+    googleAuthOptions: {
+      credentials: {
+        client_email: env.GOOGLE_CLIENT_EMAIL,
+        // Hosts often store the line breaks of the key as the two characters \\n.
+        private_key: env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+      },
+    },
+  });
+  return vertexAI.getGenerativeModel({
+    model: env.GOOGLE_MODEL,
+    generationConfig: {
+      maxOutputTokens: 8192,
+      temperature: 0.4,
+      topP: 0.8,
+      topK: 40,
+    },
+  });
+}
 
 export type GenerateReadmeResponse = {
   readme: string;
@@ -101,33 +95,15 @@ export async function* generateReadmeWithAIStream(
       Please respond with the README.md file immediately:
       `;
 
-    const result = await model.generateContentStream(readmePrompt);
+    const result = await getModel().generateContentStream(readmePrompt);
 
-    let firstChunkBuffer = "";
-    let isFirstChunk = true;
-
-    for await (const chunk of result.stream) {
-      let text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) {
-        if (isFirstChunk && firstChunkBuffer.length < 100) {
-          firstChunkBuffer += text;
-          continue;
-        }
-
-        if (isFirstChunk) {
-          isFirstChunk = false;
-          firstChunkBuffer = firstChunkBuffer.replace(/^<md\n?/, "");
-          firstChunkBuffer = firstChunkBuffer.replace(/^```md\n?/g, "");
-          yield firstChunkBuffer;
-        }
-
-        if (chunk.candidates?.[0]?.finishReason === FinishReason.STOP) {
-          text = text.replace(/```\n?$/g, "");
-        }
-
-        yield text;
+    const texts = async function* () {
+      for await (const chunk of result.stream) {
+        const parts = chunk.candidates?.[0]?.content?.parts ?? [];
+        for (const part of parts) if (part.text) yield part.text;
       }
-    }
+    };
+    yield* removeWrapper(texts());
   } catch (error) {
     console.error("Error generating README with Vertex AI:", error);
     throw error;

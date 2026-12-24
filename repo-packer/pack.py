@@ -3,6 +3,7 @@ from functools import wraps
 from dotenv import load_dotenv
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+import hmac
 import requests
 import os
 import sys
@@ -51,7 +52,7 @@ def require_token(f):
             if token_type.lower() != "bearer":
                 return jsonify({"error": "Invalid authorization header format"}), 401
 
-            if token != REPO_PACKER_TOKEN:
+            if not hmac.compare_digest(token.encode(), REPO_PACKER_TOKEN.encode()):
                 return jsonify({"error": "Invalid token"}), 401
 
         except ValueError:
@@ -100,7 +101,7 @@ def check_repo_access(repo_url):
     if "github.com" in repo_url:
         api_url = repo_url.replace("github.com", "api.github.com/repos")
         try:
-            response = requests.get(api_url)
+            response = requests.get(api_url, timeout=10)
             if response.status_code == 404:
                 return False, "Repository not found", 404
             elif response.status_code == 403:
@@ -255,8 +256,9 @@ def pack_repository():
             "traceback": traceback.format_exc(),
         }
         print("Error in pack_repository:", error_details, file=sys.stderr)
-        return jsonify(error_details), 500
+        # The full details stay in the log; a traceback shows how the server works.
+        return jsonify({"error": "The repository could not be read", "type": type(e).__name__}), 500
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.getenv("FLASK_DEBUG") == "1")

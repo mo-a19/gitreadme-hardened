@@ -94,9 +94,19 @@ export async function packRepository(
   maxTokens?: number,
   excludePatterns?: string[],
 ): Promise<PackRepositoryResponse> {
+  if (env.USE_MOCK_RESPONSES === "true") {
+    return {
+      success: true,
+      files_analyzed: 1,
+      estimated_tokens: 1,
+      content: "Demo mode: the repository was not downloaded.",
+    };
+  }
+
   try {
     const response = await fetch(`${env.REPO_PACKER_URL}/api/pack`, {
       method: "POST",
+      signal: AbortSignal.timeout(120_000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${env.REPO_PACKER_TOKEN}`,

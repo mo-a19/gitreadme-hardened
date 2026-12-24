@@ -39,10 +39,11 @@ declare module "next-auth" {
  */
 export const authConfig = {
   providers: [
-    GoogleProvider({
+    // Without keys (demo mode) there is simply no sign-in.
+    ...(env.AUTH_GOOGLE_ID ? [GoogleProvider({
       clientId: env.AUTH_GOOGLE_ID,
       clientSecret: env.AUTH_GOOGLE_SECRET,
-    }),
+    })] : []),
     /**
      * ...add more providers here.
      *
