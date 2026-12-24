@@ -13,6 +13,9 @@ const config = {
     "plugin:@typescript-eslint/recommended-type-checked",
     "plugin:@typescript-eslint/stylistic-type-checked"
   ],
+  "overrides": [
+    { "files": ["tests/**"], "rules": { "drizzle/enforce-delete-with-where": "off" } }
+  ],
   "rules": {
     "@typescript-eslint/array-type": "off",
     "@typescript-eslint/consistent-type-definitions": "off",
